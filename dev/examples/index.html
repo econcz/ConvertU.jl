@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Examples · ConvertU.jl</title><meta name="title" content="Examples · ConvertU.jl"/><meta property="og:title" content="Examples · ConvertU.jl"/><meta property="twitter:title" content="Examples · ConvertU.jl"/><meta name="description" content="Documentation for ConvertU.jl."/><meta property="og:description" content="Documentation for ConvertU.jl."/><meta property="twitter:description" content="Documentation for ConvertU.jl."/><meta property="og:url" content="https://econcz.github.io/ConvertU.jl/examples/"/><meta property="twitter:url" content="https://econcz.github.io/ConvertU.jl/examples/"/><link rel="canonical" href="https://econcz.github.io/ConvertU.jl/examples/"/><script data-outdated-warner src="../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><script src="../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../">ConvertU.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">Home</a></li><li><a class="tocitem" href="../method/">How Matching Works</a></li><li class="is-active"><a class="tocitem" href>Examples</a><ul class="internal"><li><a class="tocitem" href="#1-names-and-codes-to-iso-3166-1-codes"><span>1. Names and Codes to ISO 3166-1 Codes</span></a></li><li><a class="tocitem" href="#2-czech-russian-and-chinese-names"><span>2. Czech, Russian, and Chinese Names</span></a></li><li><a class="tocitem" href="#3-accents-padding-and-unmatched-text"><span>3. Accents, Padding, and Unmatched Text</span></a></li><li><a class="tocitem" href="#4-metadata-and-records-info-and-dump"><span>4. Metadata and Records: <code>info</code> and <code>dump</code></span></a></li><li><a class="tocitem" href="#5-a-classification-of-your-own-data"><span>5. A Classification of Your Own: <code>data</code></span></a></li><li><a class="tocitem" href="#6-writing-and-reading-a-classification-file-json_file"><span>6. Writing and Reading a Classification File: <code>json_file</code></span></a></li><li><a class="tocitem" href="#7-validating-a-classification-check_classification"><span>7. Validating a Classification: <code>check_classification</code></span></a></li></ul></li><li><a class="tocitem" href="../reference/">User Reference</a></li><li><a class="tocitem" href="../troubleshooting/">Troubleshooting and Limitations</a></li><li><a class="tocitem" href="../versions/">Differences and Changes</a></li><li><a class="tocitem" href="../citing/">Citing and License</a></li><li><a class="tocitem" href="../api/">API</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Examples</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Examples</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/econcz/ConvertU.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/econcz/ConvertU.jl/blob/main/docs/src/examples.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="examples"><a class="docs-heading-anchor" href="#examples">Examples</a><a id="examples-1"></a><a class="docs-heading-anchor-permalink" href="#examples" title="Permalink"></a></h1><p>Each example below is self-contained; the output shown was produced by running it with ConvertU.jl 1.0.0 (Julia 1.13.4, macOS arm64). The same examples, with the same results, are in the READMEs of pyconvertu, rconvertu, and mconvertu and, as Stata commands, in the help files of <code>pyconvertu</code> and <code>cconv</code>; the eighth example of pyconvertu, its command-line interface, has no counterpart in ConvertU.jl.</p><h2 id="1-names-and-codes-to-iso-3166-1-codes"><a class="docs-heading-anchor" href="#1-names-and-codes-to-iso-3166-1-codes">1. Names and Codes to ISO 3166-1 Codes</a><a id="1-names-and-codes-to-iso-3166-1-codes-1"></a><a class="docs-heading-anchor-permalink" href="#1-names-and-codes-to-iso-3166-1-codes" title="Permalink"></a></h2><p>Names in English or French and codes of any kind are converted into two of the codes and back into the English name.</p><pre><code class="language-julia hljs">using ConvertU
+
+# input: names in English and French, an alpha-2 and a numeric code
+text = [&quot;Czechia&quot;, &quot;Slovaquie&quot;, &quot;DE&quot;, &quot;004&quot;, &quot;Kosovo&quot;, &quot;Atlantis&quot;]
+
+# results
+println(cconv(to = &quot;iso3&quot;,    text = text))
+println(cconv(to = &quot;isoN&quot;,    text = text))
+println(cconv(to = &quot;name_en&quot;, text = text))</code></pre><p>Output:</p><pre><code class="language-text hljs">[&quot;CZE&quot;, &quot;SVK&quot;, &quot;DEU&quot;, &quot;AFG&quot;, &quot;XKX&quot;, &quot;Atlantis&quot;]
+[&quot;203&quot;, &quot;703&quot;, &quot;276&quot;, &quot;004&quot;, &quot;&quot;, &quot;Atlantis&quot;]
+[&quot;Czechia&quot;, &quot;Slovakia&quot;, &quot;Germany&quot;, &quot;Afghanistan&quot;, &quot;Kosovo*&quot;, &quot;Atlantis&quot;]</code></pre><p>The numeric codes are text with three digits (<code>&quot;004&quot;</code>, not <code>4</code>). Kosovo has no ISO 3166-1 numeric code, so its <code>isoN</code> is empty, and its English name carries the footnote mark of the metadata (<code>* (Footnotes)</code>). <em>Atlantis</em> matches no record and is returned unchanged.</p><h2 id="2-czech-russian-and-chinese-names"><a class="docs-heading-anchor" href="#2-czech-russian-and-chinese-names">2. Czech, Russian, and Chinese Names</a><a id="2-czech-russian-and-chinese-names-1"></a><a class="docs-heading-anchor-permalink" href="#2-czech-russian-and-chinese-names" title="Permalink"></a></h2><p>The names in Czech, Russian, and Chinese are output fields: any recognized input converts into them, but they are recognized as input only where a pattern also matches their spelling (e.g., <em>Japonsko</em> through the pattern for <em>Japon</em>).</p><pre><code class="language-julia hljs">using ConvertU
+
+# input: names in English and French
+text = [&quot;Germany&quot;, &quot;Chine&quot;, &quot;United States of America&quot;]
+
+# results
+println(cconv(to = &quot;name_cs&quot;, text = text))
+println(cconv(to = &quot;name_ru&quot;, text = text))
+println(cconv(to = &quot;name_zh&quot;, text = text))
+
+# Czech, Russian, and Chinese names as input
+println(cconv(to = &quot;iso3&quot;, text = [&quot;Německo&quot;, &quot;Германия&quot;, &quot;德国&quot;, &quot;Japonsko&quot;]))</code></pre><p>Output:</p><pre><code class="language-text hljs">[&quot;Německo&quot;, &quot;Čína&quot;, &quot;Spojené státy americké&quot;]
+[&quot;Германия&quot;, &quot;Китай&quot;, &quot;Соединённые Штаты Америки&quot;]
+[&quot;德国&quot;, &quot;中华人民共和国&quot;, &quot;美利坚合众国（美国）&quot;]
+[&quot;Německo&quot;, &quot;Германия&quot;, &quot;德国&quot;, &quot;JPN&quot;]</code></pre><p><em>Japonsko</em> is matched because it begins like the French <em>Japon</em>; <em>Německo</em>, <em>Германия</em>, and <em>德国</em> are returned unchanged.</p><h2 id="3-accents-padding-and-unmatched-text"><a class="docs-heading-anchor" href="#3-accents-padding-and-unmatched-text">3. Accents, Padding, and Unmatched Text</a><a id="3-accents-padding-and-unmatched-text-1"></a><a class="docs-heading-anchor-permalink" href="#3-accents-padding-and-unmatched-text" title="Permalink"></a></h2><p>The input is matched in NFC without outer whitespace; an input that matches nothing comes back exactly as it was.</p><pre><code class="language-julia hljs">using ConvertU
+
+# input: a decomposed accent with padding (e + U+0301, a tab), composed and
+# unaccented spellings, upper case, an unknown name, and an empty string
+text = [&quot;  Re\u0301union\t&quot;, &quot;Côte d&#39;Ivoire&quot;, &quot;Cote d&#39;Ivoire&quot;,
+        &quot;CÔTE D&#39;IVOIRE&quot;, &quot;Atlantis&quot;, &quot;&quot;]
+
+# results
+println(cconv(to = &quot;iso3&quot;, text = text))
+println(repr(cconv(to = &quot;iso3&quot;, text = &quot; Atlantis &quot;)))</code></pre><p>Output:</p><pre><code class="language-text hljs">[&quot;REU&quot;, &quot;CIV&quot;, &quot;CIV&quot;, &quot;CIV&quot;, &quot;Atlantis&quot;, &quot;&quot;]
+&quot; Atlantis &quot;</code></pre><p>The unmatched <code>&quot; Atlantis &quot;</code> keeps its padding: only the copy that is matched is cleaned.</p><h2 id="4-metadata-and-records-info-and-dump"><a class="docs-heading-anchor" href="#4-metadata-and-records-info-and-dump">4. Metadata and Records: <code>info</code> and <code>dump</code></a><a id="4-metadata-and-records-info-and-dump-1"></a><a class="docs-heading-anchor-permalink" href="#4-metadata-and-records-info-and-dump" title="Permalink"></a></h2><p><code>info = true</code> returns the <code>metadata</code> and <code>sources</code> entries, <code>dump = true</code> the records; neither converts anything.</p><pre><code class="language-julia hljs">using ConvertU
+
+# metadata and sources
+info = cconv(info = true)
+println(collect(keys(info[1][&quot;metadata&quot;])))     # the described fields
+println(length(info[2][&quot;sources&quot;]))             # the number of sources
+
+# records
+records = cconv(dump = true)
+println(length(records))
+afg = first(r for r in records if r[&quot;iso3&quot;] == &quot;AFG&quot;)
+println([k =&gt; v for (k, v) in afg if k != &quot;regex&quot;])</code></pre><p>Output:</p><pre><code class="language-text hljs">[&quot;* (Footnotes)&quot;, &quot;iso2&quot;, &quot;iso3&quot;, &quot;isoN&quot;, &quot;name_cs&quot;, &quot;name_en&quot;, &quot;name_fr&quot;, &quot;name_ru&quot;, &quot;name_zh&quot;]
+7
+250
+[&quot;iso2&quot; =&gt; &quot;AF&quot;, &quot;iso3&quot; =&gt; &quot;AFG&quot;, &quot;isoN&quot; =&gt; &quot;004&quot;, &quot;name_ru&quot; =&gt; &quot;Афганистан&quot;, &quot;name_cs&quot; =&gt; &quot;Afghánistán&quot;, &quot;name_zh&quot; =&gt; &quot;阿富汗&quot;, &quot;name_en&quot; =&gt; &quot;Afghanistan&quot;, &quot;name_fr&quot; =&gt; &quot;Afghanistan (l&#39;)&quot;]</code></pre><p>The entries and records read from a file are <code>JSON.Object</code>s, which keep the order of the keys of the file.</p><h2 id="5-a-classification-of-your-own-data"><a class="docs-heading-anchor" href="#5-a-classification-of-your-own-data">5. A Classification of Your Own: <code>data</code></a><a id="5-a-classification-of-your-own-data-1"></a><a class="docs-heading-anchor-permalink" href="#5-a-classification-of-your-own-data" title="Permalink"></a></h2><p>A classification can be supplied directly, here a vector of two records with a field <code>region</code>, the metadata, and the sources.</p><pre><code class="language-julia hljs">using ConvertU, JSON
+
+# classification (a JSON.Object keeps the order of its keys)
+regions = [
+    JSON.Object(&quot;regex&quot; =&gt; raw&quot;^(.*czech.*|\s*CZE?\s*)$&quot;, &quot;iso3&quot; =&gt; &quot;CZE&quot;,
+                &quot;region&quot; =&gt; &quot;Europe&quot;),
+    JSON.Object(&quot;regex&quot; =&gt; raw&quot;^(.*afgh.*|\s*AFG?\s*)$&quot;,  &quot;iso3&quot; =&gt; &quot;AFG&quot;,
+                &quot;region&quot; =&gt; &quot;Asia&quot;),
+    JSON.Object(&quot;metadata&quot; =&gt; JSON.Object(&quot;iso3&quot;   =&gt; &quot;ISO 3166-1 alpha-3 code&quot;,
+                                          &quot;region&quot; =&gt; &quot;Continent&quot;)),
+    JSON.Object(&quot;sources&quot; =&gt;
+                [&quot;[https://unstats.un.org/unsd/methodology/m49/](UN M49)&quot;]),
+]
+
+# results
+println(cconv(data = regions, to = &quot;region&quot;,
+              text = [&quot;Czechia&quot;, &quot;AF&quot;, &quot;Atlantis&quot;]))
+println(cconv(data = regions, to = &quot;iso3&quot;,
+              text = [&quot;Czech Republic&quot;, &quot; cz &quot;]))</code></pre><p>Output:</p><pre><code class="language-text hljs">[&quot;Europe&quot;, &quot;Asia&quot;, &quot;Atlantis&quot;]
+[&quot;CZE&quot;, &quot;CZE&quot;]</code></pre><p>A <code>raw&quot;...&quot;</code> string keeps the backslashes and the <code>$</code> of a pattern as written. The order of the keys matters only when the classification is written to a file (Example 6): a vector of <code>Dict</code>s gives the same conversions. A dictionary with the keys <code>records</code>, <code>metadata</code>, and <code>sources</code> (Example 7) is accepted as <code>data</code> too.</p><h2 id="6-writing-and-reading-a-classification-file-json_file"><a class="docs-heading-anchor" href="#6-writing-and-reading-a-classification-file-json_file">6. Writing and Reading a Classification File: <code>json_file</code></a><a id="6-writing-and-reading-a-classification-file-json_file-1"></a><a class="docs-heading-anchor-permalink" href="#6-writing-and-reading-a-classification-file-json_file" title="Permalink"></a></h2><p>With both <code>data</code> and <code>json_file</code>, the classification is written to the file and the path is returned; with <code>json_file</code> alone, the file is read.</p><pre><code class="language-julia hljs">using ConvertU, JSON
+
+regions = [
+    JSON.Object(&quot;regex&quot; =&gt; raw&quot;^(.*czech.*|\s*CZE?\s*)$&quot;, &quot;iso3&quot; =&gt; &quot;CZE&quot;,
+                &quot;region&quot; =&gt; &quot;Europe&quot;),
+    JSON.Object(&quot;regex&quot; =&gt; raw&quot;^(.*afgh.*|\s*AFG?\s*)$&quot;,  &quot;iso3&quot; =&gt; &quot;AFG&quot;,
+                &quot;region&quot; =&gt; &quot;Asia&quot;),
+    JSON.Object(&quot;metadata&quot; =&gt; JSON.Object(&quot;iso3&quot;   =&gt; &quot;ISO 3166-1 alpha-3 code&quot;,
+                                          &quot;region&quot; =&gt; &quot;Continent&quot;)),
+    JSON.Object(&quot;sources&quot; =&gt;
+                [&quot;[https://unstats.un.org/unsd/methodology/m49/](UN M49)&quot;]),
+]
+
+# write
+f = joinpath(mktempdir(), &quot;regions.json&quot;)
+cconv(data = regions, json_file = f)
+
+# read
+println(cconv(json_file = f, to = &quot;region&quot;, text = [&quot;CZE&quot;, &quot;Afghanistan&quot;]))
+println(read(f, String))</code></pre><p>Output:</p><pre><code class="language-text hljs">[&quot;Europe&quot;, &quot;Asia&quot;]
+[
+  {
+    &quot;regex&quot;: &quot;^(.*czech.*|\\s*CZE?\\s*)$&quot;,
+    &quot;iso3&quot;: &quot;CZE&quot;,
+    &quot;region&quot;: &quot;Europe&quot;
+  },
+  {
+    &quot;regex&quot;: &quot;^(.*afgh.*|\\s*AFG?\\s*)$&quot;,
+    &quot;iso3&quot;: &quot;AFG&quot;,
+    &quot;region&quot;: &quot;Asia&quot;
+  },
+  {
+    &quot;metadata&quot;: {
+      &quot;iso3&quot;: &quot;ISO 3166-1 alpha-3 code&quot;,
+      &quot;region&quot;: &quot;Continent&quot;
+    }
+  },
+  {
+    &quot;sources&quot;: [
+      &quot;[https://unstats.un.org/unsd/methodology/m49/](UN M49)&quot;
+    ]
+  }
+]</code></pre><p>pyconvertu, rconvertu, and mconvertu write the same bytes, and Stata&#39;s <code>pyconvertu __dump</code> writes the same layout from data in memory; the file can be read by every version. The keys of a <code>Dict</code> would be written in the order of the <code>Dict</code>, not in the order in which they were given.</p><h2 id="7-validating-a-classification-check_classification"><a class="docs-heading-anchor" href="#7-validating-a-classification-check_classification">7. Validating a Classification: <code>check_classification</code></a><a id="7-validating-a-classification-check_classification-1"></a><a class="docs-heading-anchor-permalink" href="#7-validating-a-classification-check_classification" title="Permalink"></a></h2><p><code>check_classification()</code> accepts either the vector layout of a classification file or a dictionary with the keys <code>records</code>, <code>metadata</code>, and <code>sources</code>, as <code>cconv()</code> does for <code>data</code>; it throws a <code>ConvertUError</code> for an invalid one.</p><pre><code class="language-julia hljs">using ConvertU, JSON
+
+regions = [
+    JSON.Object(&quot;regex&quot; =&gt; raw&quot;^(.*czech.*|\s*CZE?\s*)$&quot;, &quot;iso3&quot; =&gt; &quot;CZE&quot;,
+                &quot;region&quot; =&gt; &quot;Europe&quot;),
+    JSON.Object(&quot;regex&quot; =&gt; raw&quot;^(.*afgh.*|\s*AFG?\s*)$&quot;,  &quot;iso3&quot; =&gt; &quot;AFG&quot;,
+                &quot;region&quot; =&gt; &quot;Asia&quot;),
+    JSON.Object(&quot;metadata&quot; =&gt; JSON.Object(&quot;iso3&quot;   =&gt; &quot;ISO 3166-1 alpha-3 code&quot;,
+                                          &quot;region&quot; =&gt; &quot;Continent&quot;)),
+    JSON.Object(&quot;sources&quot; =&gt;
+                [&quot;[https://unstats.un.org/unsd/methodology/m49/](UN M49)&quot;]),
+]
+
+# the vector layout and the dictionary layout
+println(check_classification(regions))
+println(check_classification(Dict(&quot;records&quot;  =&gt; regions[1:2],
+                                  &quot;metadata&quot; =&gt; regions[3][&quot;metadata&quot;],
+                                  &quot;sources&quot;  =&gt; regions[4][&quot;sources&quot;])))
+
+# an invalid classification: no metadata
+try
+    check_classification(regions[[1, 2, 4]])
+catch e
+    e isa ConvertUError || rethrow()
+    println(e.message)
+end</code></pre><p>Output:</p><pre><code class="language-text hljs">true
+true
+exactly one `metadata`</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../method/">« How Matching Works</a><a class="docs-footer-nextpage" href="../reference/">User Reference »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Wednesday 9 December 2026 04:45">Wednesday 9 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
