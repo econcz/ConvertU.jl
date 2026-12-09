@@ -1,0 +1,3 @@
+# Check out text files with LF line endings on every platform (the tests
+# compare data/classification.json byte for byte with the JSON writer)
+* text=auto eol=lf
