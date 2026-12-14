@@ -1,6 +1,6 @@
 # [Examples](@id examples)
 
-Each example below is self-contained; the output shown was produced by running it with ConvertU.jl 1.0.0 (Julia 1.13.4, macOS arm64). The same examples, with the same results, are in the READMEs of pyconvertu, rconvertu, and mconvertu and, as Stata commands, in the help files of `pyconvertu` and `cconv`; the eighth example of pyconvertu, its command-line interface, has no counterpart in ConvertU.jl.
+Each example is self-contained. Except for the `İstanbul` example (version 1.0.2), the output shown was produced by running it with ConvertU.jl 1.0.0 (Julia 1.13.4, macOS arm64). The original examples, with the same results, are in the READMEs of pyconvertu, rconvertu, and mconvertu and, as Stata commands, in the help files of `pyconvertu` and `cconv`; the eighth example of pyconvertu, its command-line interface, has no counterpart in ConvertU.jl.
 
 ## [1. Names and Codes to ISO 3166-1 Codes](@id 1-names-and-codes-to-iso-3166-1-codes)
 
@@ -148,6 +148,29 @@ Output:
 ```
 
 A `raw"..."` string keeps the backslashes and the `$` of a pattern as written. The order of the keys matters only when the classification is written to a file (Example 6): a vector of `Dict`s gives the same conversions. A dictionary with the keys `records`, `metadata`, and `sources` (Example 7) is accepted as `data` too.
+
+The country classification has no city rule. In a custom classification, `^istanbul$` matches all four initials. To distinguish `İstanbul` from `Istanbul`, put the rule that requires a dotted capital first.
+
+```julia
+using ConvertU
+
+cities = [
+    Dict("regex" => raw"^(?-i:İ)stanbul$", "label" => "dotted"),
+    Dict("regex" => raw"^istanbul$", "label" => "other"),
+    Dict("metadata" => Dict("label" => "Initial")),
+    Dict("sources" => ["Example"]),
+]
+text = ["İstanbul", "Istanbul", "istanbul", "ıstanbul"]
+println(cconv(data = cities, to = "label", text = text))
+```
+
+Output:
+
+```text
+["dotted", "other", "other", "other"]
+```
+
+NFC turns `I` followed by a combining dot (U+0307) into `İ`, but `i` followed by the same dot remains two characters. Neither rule consumes the extra dot.
 
 ## [6. Writing and Reading a Classification File: `json_file`](@id 6-writing-and-reading-a-classification-file-json_file)
 

@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] – 2026-12-14
+
+- Parse scope changes only at group headers. Respect zero-width assertions,
+  zero repetitions, and ignored whitespace in single-character captures.
+
+### Fixed
+
+- An ASCII-only backreference compares non-ASCII letters exactly even after a lazy, possessive or zero-padded exact repeat. For example, `^(é{1}?)(?a:\1)$` rejects `éÉ`. In a wholly case-insensitive rule, the comparison also works for captures of variable length.
+- `\B` rejects an empty or whitespace-only input after trimming, consistent with Python 3.12.
+- An ASCII-only backreference compares a single captured non-ASCII letter exactly even when it comes from nested alternatives repeated once. For example, `^((?:é|a){1})(?a:\1)$` accepts `éé` and `aA` but rejects `éÉ`.
+- Backreferences distinguish the combining mark U+0345 from Greek iota and the ligatures U+FB05 and U+FB06 from each other. A three-digit octal escape counts as one character for an ASCII-only reference.
+- A rule with a backreference now checks literals against the original alphabet. For example, `^(更)\1$` (U+F901) cannot match `ſſ` (long s). Case-insensitive references distinguish final sigma from ordinary sigma.
+- Inline comments no longer affect flag or character-name parsing. A backreference uses the case setting where it occurs, so `^(?#(?a:)(i)\1$` matches `iİ` just like `^(i)\1$`.
+- Each rule is compiled independently of the input vector. Parentheses in verbose line comments no longer change case settings, and ASCII groups keep their ASCII word classes and boundaries on PCRE versions that support them.
+
+- As in pyconvertu, a case-insensitive `i` matches `i`, `I`, `İ`, and `ı`, including in character classes and ranges. `Guinea-Bİssau` now gives `GNB` instead of `GIN`. Use `(?-i:İ)` to require the dotted capital.
+- A combining dot left after NFC no longer counts as a word character. The tests cover word boundaries, named characters, backreferences, and the order of overlapping rules.
+
 ## [1.0.0] – 2026-12-04
 
 The first release: a Julia port of `cconv()` of the R package rconvertu 1.2.0, corresponding to the Python package pyconvertu 1.2.0, the MATLAB package mconvertu 1.0.0, and Stata's `pyconvertu` 1.4.2 and `cconv` 1.1.2. The preparation of version 1.0.0 — code, tests, and documentation — was assisted by Claude (Anthropic), an AI assistant.

@@ -436,16 +436,265 @@ function _named(p::AbstractString)
     return String(take!(io))
 end
 
-# a pattern compiled as `cconv()` compiles it (case-insensitively, after
-# `_named()`), or `nothing` if it does not compile
-function _compile(p::AbstractString)
-    q = _named(p)
-    q === nothing && return nothing
-    return try
+# Python counts letters, numbers, and _ as word characters, but not a
+# combining dot left after NFC. A boundary has a word on exactly one side.
+const _WORD = raw"[\p{L}\p{N}_]"
+const _OTHER = raw"[^\p{L}\p{N}_]"
+const _EDGE = "(?(?<=$_WORD)(?!$_WORD)|(?=$_WORD))"
+const _ALL_I = "[Iiİı]"
+
+# Test the original class as a unit: an endpoint in a range must not be
+# replaced by a class. A negated class that excludes one i excludes all.
+function _class(x, fold)
+    neg = startswith(x, "[^")
+    if startswith(x, '[') && occursin(r"\\[wW]", x)
+        other = false
+        x = replace(x, r"\\." => function (e)
+            e == raw"\W" && (other = true)
+            return e == raw"\w" ? raw"\p{L}\p{N}_" : e
+        end)
+        if other
+            x = neg ? "(?:(?=$_WORD)$x)" : "(?>$_OTHER|$x)"
+        end
+    end
+    fold || return x
+    re = Regex(x, "i")
+    hits = count(s -> occursin(re, s), ("I", "i", "İ", "ı"))
+    return hits == 0 || hits == 4 ? x :
+           neg ? "(?:(?!$_ALL_I)$x)" : "(?>$_ALL_I|$x)"
+end
+
+# Read escapes, classes, and group headers whole, so that, e.g., the i in
+# a group name is not a literal. Restore the case flag on leaving a group.
+const _TOKEN = Regex(
+    raw"(?s)\[\^?\]?(?:\\.|\[:[^]:]+:\]|[^]\\])*\]|" *
+    raw"\\(?:Q.*?(?:\\E|$)|[pPgkN]\{[^}]*\}|[gk]<[^>]*>|" *
+    raw"u[[:xdigit:]]{4}|x[[:xdigit:]]{2}|[0-7]{3}|[1-9][0-9]|.)|" *
+    raw"\(\?(?:#(?:\\.|[^\\)])*\)|P=[^)]*\)|P?<\w+>|'\w+'|\(\w+\)|" *
+    raw"[a-zA-Z-]+[:)])|[()#IiKkSs]|[^\x00-\x7f]")
+
+# Discard verbose comments before interpreting group headers or names.
+# Resume at the newline, even if a comment contains an unmatched bracket.
+function _comments(p)
+    occursin('#', p) || return p
+    verbose = [false]
+    io = IOBuffer()
+    i = firstindex(p)
+    while (m = findnext(_TOKEN, p, i)) !== nothing
+        x = SubString(p, m)
+        print(io, SubString(p, i, prevind(p, first(m))))
+        i = nextind(p, last(m))
+        if startswith(x, "(?#")
+            print(io, "(?#)")   # a separator, with no names or flags
+            continue
+        elseif x == "#" && last(verbose)
+            e = match(r"(?s)\G(?:\\.|[^\\\n])*", p, i)
+            i += ncodeunits(e.match)
+            continue
+        elseif startswith(x, '(')
+            if !endswith(x, ')') || startswith(x, "(?(")
+                push!(verbose, last(verbose))
+            end
+            if occursin(r"^\(\?[a-zA-Z-]*x[a-zA-Z-]*[:)]$", x)
+                verbose[end] = !occursin(r"-.*x", x)
+            end
+        elseif x == ")" && length(verbose) > 1
+            pop!(verbose)
+        end
+        print(io, x)
+    end
+    print(io, SubString(p, i))
+    return String(take!(io))
+end
+
+# For a Python backreference, I, i and İ agree, but ı is distinct. PCRE
+# has the same relationship for K, k and the Kelvin sign. Swapping the two
+# alphabets on a matching copy preserves the spelling for exact references
+# and the ASCII pair for ASCII references, regardless of the capture mode.
+# The simple lowercase forms of long s, final sigma, the micro sign, etc.
+# are distinct in backreferences. Their substitutes are absent from NFC
+# subjects but can still be literal characters in the original pattern.
+# The long-s-t ligature is a letter. U+0345, unlike iota, is a nonword
+# mark. Its NFC-excluded substitute U+0340 must keep that property for \b.
+const _VARIANTS = "ſςµϐϑϕϖϰϱϵᲀᲁᲂᲃᲄᲅᲆᲇᲈẛﬅ"
+const _FROM = "IiİKk\u0345" * _VARIANTS
+const _INTO = "KkKIi\u0340" * join('\uf900' .+ (1:length(_VARIANTS)))
+const _SPELLING = Dict(zip(_FROM, _INTO))
+_recode(s) = map(c -> get(_SPELLING, c, c), s)
+_ascii_lower(c) = 'A' <= c <= 'Z' ? c + 32 : c
+
+function _ref_class(x, fold, ascii)
+    # Test the original class, not a range with its endpoints moved.
+    # NFC already changes any Kelvin sign in the input to K.
+    re = Regex(ascii ? "(?ar)$x" : x, fold ? "i" : "")
+    hits = filter(c -> occursin(re, string(c)), _FROM)
+    other = "(?!(?-i:[$_INTO]))$x"
+    isempty(hits) && return "(?:$other)"
+    return "(?:(?-i:[$(_recode(hits))])|$other)"
+end
+
+# A numbered reference has at most two digits. \101 is the letter A,
+# even in an ASCII scope that also contains a real reference.
+const _REFERENCE = r"^(?:\\[1-9][0-9]?$|\(\?P=)"
+
+# Same lexical units as the translator, plus the noncapturing group
+# headers, repeats and ordinary scalars needed to measure every atom.
+const _WIDTH_TOKEN = Regex(
+    raw"(?s)\(\?(?:[>=!:]|<[=!])|" *
+    raw"(?:\{(?:[0-9]+(?:,[0-9]*)?|,[0-9]*)\}|[*+?])[?+]?|" *
+    _TOKEN.pattern * "|.")
+
+# Saturate widths at 2 (also used for unknown). Keep the last atom
+# separate because {0} removes only that atom, never the entire branch.
+mutable struct _WidthFrame
+    prefix::Int
+    atom::Int
+    branch::Int
+    number::Int
+    name::String
+    assertion::Bool
+    verbose::Bool
+end
+_branch(f) = min(2, f.prefix + f.atom)
+_merge(a, b) = a < 0 || a == b ? b : 2
+
+function _unit_refs(p)
+    stack = [_WidthFrame(0, 0, -1, 0, "", false, false)]
+    known = Dict{String,Int}()
+    n = 0
+    for m in eachmatch(_WIDTH_TOKEN, p)
+        x = m.match
+        f = last(stack)
+        f.verbose && x in (" ", "\t", "\n", "\r", "\f", "\v") && continue
+        startswith(x, "(?#") && continue
+        if x == "|"
+            f.branch = _merge(f.branch, _branch(f))
+            f.prefix = f.atom = 0
+            continue
+        elseif occursin(_REFERENCE, x)
+            a = get(known, x, 2)
+        elseif startswith(x, '(')
+            if !endswith(x, ')') || startswith(x, "(?(")
+                capture = x == "(" || startswith(x, "(?P<")
+                capture && (n += 1)
+                name = startswith(x, "(?P<") ? String(chop(x; head=4)) : ""
+                f = _WidthFrame(0, 0, -1, capture ? n : 0, name,
+                                x in ("(?=", "(?!", "(?<=", "(?<!"), f.verbose)
+                push!(stack, f)
+            end
+            if occursin(r"^\(\?[a-zA-Z-]*x[a-zA-Z-]*[:)]$", x)
+                f.verbose = !occursin(r"-.*x", x)
+            end
+            continue
+        elseif x == ")"
+            length(stack) > 1 || return String[]
+            pop!(stack)
+            a = f.assertion ? 0 : _merge(f.branch, _branch(f))
+            if f.number > 0
+                known["\\$(f.number)"] = a
+                isempty(f.name) || (known["(?P=$(f.name))"] = a)
+            end
+            f = last(stack)
+        elseif occursin(r"^(?:[*+?]|\{[0-9,]+\})", x)
+            if occursin(r"^\{(?:0+|0*,0+)\}", x)
+                f.atom = 0
+            elseif f.atom != 0 && !occursin(r"^\{0*1(?:,0*1)?\}", x)
+                f.atom = 2
+            end
+            continue
+        else
+            a = x in ("^", "\$", "\\A", "\\b", "\\B", "\\Z") ? 0 : 1
+        end
+        f.prefix = _branch(f)
+        f.atom = a
+    end
+    return [k for (k, width) in known if width == 1]
+end
+
+function _translate(p, refs, lower)
+    fold = [true]
+    ascii = [false]
+    one = refs && !lower ? _unit_refs(p) : String[]
+    return replace(p, _TOKEN => function (x)
+        if lower && last(ascii) && occursin(_REFERENCE, x)
+            return "(?-i:$x)"
+        elseif refs && last(ascii) && x in one
+            # PCRE's r still folds non-ASCII letters into one another.
+            return "(?:(?=[\\x00-\\x7f])$x|(?-i:$x))"
+        elseif startswith(x, '(')
+            if !endswith(x, ')') || startswith(x, "(?(")
+                push!(fold, last(fold))
+                push!(ascii, last(ascii))
+            end
+            if occursin(r"^\(\?[a-zA-Z-]+[:)]$", x)
+                occursin('i', x) && (fold[end] = !occursin(r"-.*i", x))
+                occursin('a', x) && (ascii[end] = !occursin(r"-.*a", x))
+                # PCRE's r also bars non-ASCII folds into [a-z].
+                if occursin(r"^\(\?[imsx]*a[imsx]*(-[imsx]+)?[:)]$", x)
+                    return replace(x, 'a' => "ar")
+                end
+            end
+        elseif x == ")"
+            length(fold) > 1 && pop!(fold)
+            length(ascii) > 1 && pop!(ascii)
+        elseif (refs || last(ascii)) &&
+               (x in ("I", "i", "K", "k", "S", "s") || startswith(x, '[') ||
+                occursin(r"^\\(?:[ux]|[0-7]{3})|[^\x00-\x7f]", x))
+            y = x
+            if last(ascii) && last(fold)
+                # The exact branch must not reopen an excluded ASCII letter.
+                y = "(?:(?=[\\x00-\\x7f])$x|(?![\\x00-\\x7f])(?-i:$x))"
+            elseif !last(ascii)
+                y = _class(x, last(fold))
+            end
+            return refs ? _ref_class(y, last(fold), last(ascii)) : y
+        elseif x == raw"\B"
+            # Python 3.12 requires text on one side of a nonboundary.
+            edge = last(ascii) ? raw"\b" : _EDGE
+            return "(?!\\A\\z)(?!$edge)"
+        elseif last(ascii)
+            return x
+        elseif startswith(x, '[')
+            return _class(x, last(fold))
+        elseif last(fold) && x in ("I", "i", "İ", "ı")
+            return _ALL_I
+        elseif last(fold) && occursin(r"^\\(?:[ux]|[01][0-7]{2})", x)
+            return _class(x, true)
+        end
+        return x == raw"\w" ? _WORD : x == raw"\W" ? _OTHER :
+               x == raw"\b" ? _EDGE : x
+    end)
+end
+
+# Check the original first: an expansion must not repair an invalid pattern.
+# Keep a valid PCRE pattern if its translation cannot compile.
+_compile(p::AbstractString) = first(_rule(p))
+
+function _rule(p)
+    q = _named(_comments(String(p)))
+    q === nothing && return nothing, false, false
+    re = try
         Regex(q, "i")
     catch
-        nothing
+        return nothing, false, false
     end
+    try
+        # Classes, escaped characters and comments are opaque tokens.
+        # Only a complete group header changes the matching mode.
+        refs = ascii = exact = false
+        for m in eachmatch(_TOKEN, q)
+            x = m.match
+            refs |= occursin(_REFERENCE, x)
+            ascii |= occursin(r"^\(\?[imsx]*a[imsx]*(?:-[imsx]+)?[:)]$", x)
+            exact |= occursin(r"^\(\?[a-zA-Z]*-[a-zA-Z]*i[a-zA-Z]*:$", x)
+        end
+        lower = refs && ascii && !exact
+        t = _translate(q, refs, lower)
+        return (t == q ? re : Regex(t, "i")), refs, lower
+    catch e
+        e isa ErrorException || rethrow()
+    end
+    return re, false, false
 end
 
 # an error of PCRE for a match that it could not finish within its limits:
@@ -465,7 +714,9 @@ function _first(compiled, t::AbstractString)
     while true
         try
             while k <= length(compiled)
-                occursin(compiled[k][1], t) && return k, cut
+                x = compiled[k][4] ? map(_ascii_lower, t) : t
+                compiled[k][3] && (x = _recode(x))
+                occursin(compiled[k][1], x) && return k, cut
                 k += 1
             end
             return 0, cut
@@ -515,14 +766,16 @@ Each input string is converted in four steps:
    Decomposed accents (`e` followed by U+0301) and padding therefore give
    the same result as the composed, trimmed text.
 2. **Patterns.** Every record with a non-empty `regex` and the field `to` is
-   compiled once, case-insensitively (`Regex(p, "i")`, a PCRE2 pattern with
+   compiled case-insensitively (`Regex(p, "i")`, a PCRE2 pattern with
    Unicode `\\w`, `\\W`, and `\\s`) and without a multiline flag, so `^` and
    `\$` anchor the whole input. Named characters `\\N{NAME}` of Python's
    `re`, which PCRE lacks, are first written as code points (`\\uHHHH`)
    with the table of mconvertu, `data/unicode_names.txt` (Latin, Greek, and
    Cyrillic letters, punctuation, and currency and letterlike symbols; the
-   name in any case, without outer spaces). A pattern that does not
-   compile, e.g., one with an unknown name, is skipped without notice.
+   name in any case, without outer spaces). As in Python, `i`, `I`, `İ`,
+   and `ı` match each other. Use `(?-i:İ)` to require the dotted capital.
+   A combining dot left after NFC is not a word character. A pattern that
+   does not compile, e.g., one with an unknown name, is skipped without notice.
 3. **First match wins.** The records are tried in the order of the
    classification; the value of the field `to` of the first record whose
    pattern matches is returned (the input itself if that value is `null`).
@@ -715,12 +968,13 @@ function cconv(; data = nothing, json_file = nothing, info = false,
 
     # compile the patterns once (named characters translated); records whose
     # regex does not compile are skipped
-    compiled = Tuple{Regex, Any}[]
+    compiled = Tuple{Regex, Any, Bool, Bool}[]
     for r in classification
         p = _get(r, "regex")
         (_has(r, to) && p isa AbstractString && !isempty(p)) || continue
-        re = _compile(p)
-        re === nothing || push!(compiled, (re, r[to]))
+        re, refs, lower = _rule(p)
+        re === nothing && continue
+        push!(compiled, (re, r[to], refs, lower))
     end
 
     # convert: match the clean copy (NFC without outer whitespace), as Stata's

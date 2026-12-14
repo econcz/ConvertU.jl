@@ -5,8 +5,8 @@ using Unicode
 
 # The bundled classification: the ISO 3166-1 list (alpha-2, alpha-3 and
 # three-digit numeric codes, names in Russian, Czech, Chinese, English and
-# French), the same file as the default dictionary of Stata's pyconvertu 1.4.2
-# and cconv 1.1.2, of pyconvertu 1.2.0 and of rconvertu 1.2.0; Kosovo has no
+# French), the same file as the default dictionary of Stata's pyconvertu 1.4.4
+# and cconv 1.1.4, of pyconvertu 1.2.2 and of rconvertu 1.2.2; Kosovo has no
 # numeric code (an empty isoN). The regular expressions recognize the codes and
 # the English and French names (FIELDS); the Czech, Russian and Chinese names
 # are output fields only
@@ -401,8 +401,8 @@ end
           "Classification file not found: /nonexistent.json"
     mktempdir() do dir
         f = joinpath(dir, "x.json")
-        for (s, want) in (("{\"regex\": \"a\"}", "Mapping JSON must be a list " *
-                                                 "of objects"),
+        for (s, want) in (("{\"regex\": \"a\"}", "Mapping JSON must be a " *
+                                                 "list of objects"),
                           ("\"a\"", "Mapping JSON must be a list of objects"),
                           ("[{\"regex\": ", "Invalid JSON in $f: "))
             write(f, s)
@@ -484,6 +484,134 @@ end
         all(n -> occursin(ConvertU._compile("^\\N{$n}\$"), x),
             (name, lowercase(name)))
     end
+end
+
+@testset "Python's dotted and dotless i" begin
+    function check(p, x)
+        data = Any[Dict("regex" => p, "out" => "hit"),
+                   Dict("metadata" => Dict("out" => "value")),
+                   Dict("sources" => ["s"])]
+        return cconv(; data, to = "out", text = x)
+    end
+    city = ["Istanbul", "istanbul", "İstanbul", "ıstanbul",
+            "I\u0307stanbul", "i\u0307stanbul"]
+    for p in ("i", "İ", "ı", "[a-z]", "[H-J]", raw"\x49", raw"\u0131",
+              raw"\N{LATIN CAPITAL LETTER I WITH DOT ABOVE}", "(?P<initial>i)",
+              "(?-i:(?i:i))")
+        @test check("^$(p)stanbul\$", city) == [fill("hit", 5); city[6]]
+    end
+    @test check(raw"^[^i]stanbul$", city) == city
+    @test check(raw"^(?-i:İ)stanbul$", city) ==
+          [city[1], city[2], "hit", city[4], "hit", city[6]]
+    @test check(raw"^(i) \1$", ["I İ", "İ i", "I ı", "ı ı"]) ==
+          ["hit", "hit", "I ı", "hit"]
+    pairs = ["iİ", "Iİ", "İi", "ıi", "ıı", "ii", "iI", "ki", "kK"]
+    hits(p) = findall(==("hit"), check(p, pairs))
+    for p in (raw"^(?#(?a:)(i)\1$", raw"^(?#\N{BOGUS})(i)\1$",
+              raw"^(?#a\)b)(?P<i>i)(?P=i)$")
+        @test hits(p) == [1, 2, 3, 5, 6, 7]
+    end
+    @test hits(raw"^(?-i:(i))\1$") == [1, 6, 7]
+    @test hits(raw"^(?-i:(İ))\1$") == [3]
+    @test hits(raw"^(i)(?-i:\1)$") == [5, 6]
+    @test hits(raw"^([k])\1$") == [9]
+    @test hits(raw"^([^k])\1$") == [1, 2, 3, 5, 6, 7]
+    for p in (raw"^(更)\1$", raw"^([更])\1$", raw"^(\uf901)\1$",
+              raw"^(?=更)(.)\1$", raw"^(豈)\1$")
+        x = ["ſſ", "ıı", "\uf901更"]
+        @test check(p, x) == x
+    end
+    @test check(raw"^(更)\1$", "\uf901更") == "hit"
+    @test check(raw"^(豈)\1$", "\uf900豈") == "hit"
+    @test check(raw"^([^更])\1$", "ſſ") == "hit"
+    @test check(raw"^(.)\1$", ["Σς", "µΜ", "ςς", "Σσ", "μμ"]) ==
+          ["Σς", "µΜ", "hit", "hit", "hit"]
+    @test check(raw"^(σ)\1$", ["ςς", "ςσ"]) == ["hit", "ςσ"]
+    # Keep the mark a nonword and compare spellings, not full case folds.
+    forms = ["iİ", "İi", "ſs", "\u0345Ι", "Ι\u0345", "\u0345ι", "ι\u0345",
+             "ﬅﬆ", "ﬆﬅ", "Ιι", "ﬅﬅ", "ﬆﬆ", "\u0345\u0345"]
+    for p in (raw"^(.)\1$", raw"^(.)(?<=\1)\1$", raw"^(.)(?(1)\1|b)$",
+              raw"^(?P<σ>.)(?P=σ)$", raw"^(?P<名>.)(?(名)(?P=名)|b)$")
+        @test findall(==("hit"), check(p, forms)) == [1, 2, 10:13...]
+    end
+    @test findall(==("hit"), check(raw"^(\w)\1$", forms)) == [1, 2, 10:12...]
+    @test findall(==("hit"), check(raw"^(\W)\1$", forms)) == [13]
+    @test check(raw"^(\W)\1\bA$", forms[13] * "A") == "hit"
+    @test check(raw"^([\u0340])\1$", forms[13]) == forms[13]
+    @test check(raw"^(\u0345)\1$", forms[13]) == "hit"
+    @test check(raw"^i\b\W$", "i\u0307") == "hit"
+    @test check(raw"^\w+$", "i\u0307") == "i\u0307"
+    @test check("[i", "İ") == "İ"
+    x = ["i", "I", "İ", "ı", "[", "#"]
+    for note in ("#)(", "# [ (?i:", "# )", raw"# \N{NOT A NAME}")
+        p = "(?x)^(?-i:$note\ni)\$"
+        want = ["hit"; x[2:end]]
+        @test check(p, x) == want
+        @test check(p, reverse(x)) == reverse(want)
+        @test [check(p, s) for s in x] == want
+    end
+    for p in (raw"(?x)^\#i$", raw"(?x)^[#]i$", raw"^(?x:(?-x:#)i)$")
+        @test check(p, "#İ") == "hit"
+    end
+    if ConvertU._compile("(?ar:a)") !== nothing
+        @test check(raw"^(\351)(?a:\1)$", ["éé", "éÉ"]) == ["hit", "éÉ"]
+        for atom in ("(?:é|a){1}", "(?i:(?:é|a)){1,1}", "(?-i:é){1}",
+                     raw"\N{LATIN SMALL LETTER E WITH ACUTE}")
+            p = "^(?P<n>$atom)(?a:(?P=n))\$"
+            @test check(p, ["éé", "éÉ"]) == ["hit", "éÉ"]
+        end
+        for a in ("é{1}?", "é{1}+", "é{01}", "é{01,001}?", "(?=é)é", "(?>é)",
+                  "(?P<inner>é)", "(?=é)(?:é|a){1,1}+", "(?:é|ab)", "é+?",
+                  "é{,1}", "(?-i:é|É){01}?", "(?=(?-i:é|É))é",
+                  "(?-i:(?=é|É))(?:é){1}?", "é(?-i:(?:(?<=é)|(?<=É)))")
+            p = "^($a)(?a:\\1)\$"
+            @test check(p, ["éé", "éÉ", "ÉÉ", "Éé"]) ==
+                  ["hit", "éÉ", "hit", "Éé"]
+        end
+        # Class text is opaque. Width is the number of consumed scalars.
+        for p in (raw"^(.+)(?a:\1)[(?-i]?$", raw"^(.+)(?a:\1)[(?@-i]?$",
+                  raw"^(?-i:((?=é){1}é))(?a:\1)$", raw"(?x)^(?-i:(é ))(?a:\1)$",
+                  raw"^(?-i:(.x{0}))(?a:\1)$", raw"^(?-i:(x{0}.))(?a:\1)$",
+                  raw"^(?-i:((?:.|x{0}.)))(?a:\1)$")
+            @test check(p, ["éÉ", "éé"]) == ["éÉ", "hit"]
+        end
+        x = ["aéAé", "aéAÉ", "Ii", "iİ", "éAéa", "éAÉA", "kK"]
+        @test check(raw"^(?P<n>.+)(?a:(?P=n))$", x) ==
+              ["hit", x[2], "hit", x[4], "hit", x[6], "hit"]
+        @test check(raw"^(?-i:(A))(?a:\1)(?-i:\1)$", ["AaA", "Aaa", "aAA"]) ==
+              ["hit", "Aaa", "aAA"]
+        x = ["ééa", "ééA", "éÉa", "éÉA", "ééb"]
+        for p in (raw"^(é)(?a:\1\101)$", raw"^(?P<n>é)(?a:(?P=n)\101)$")
+            @test check(p, x) == ["hit", "hit", "éÉa", "éÉA", "ééb"]
+        end
+        @test check(raw"^(.)\1(?a:\101)$", x) ==
+              ["hit", "hit", "hit", "hit", "ééb"]
+        for p in (raw"^\B", raw"^(?a:\B)")
+            @test check(p, ["", " ", "!", "a"]) == ["", " ", "hit", "a"]
+        end
+        @test hits(raw"^(?a:((?:i)))\1$") == [1, 2, 6, 7]
+        @test hits(raw"^(i)(?a:\1)$") == [5, 6, 7]
+        @test check(raw"^(?a:é)$", ["é", "É"]) == ["hit", "É"]
+        for p in (raw"^(.)(?a:\1)$", raw"^(?P<n>\w)(?a:(?P=n))$",
+                  raw"^(.{1})(?a:\1)$", raw"^((?:.))(?a:\1)$")
+            @test check(p, ["iI", "iİ", "éÉ", "éé", "𐐀𐐨", "𐐀𐐀"]) ==
+                  ["hit", "iİ", "éÉ", "hit", "𐐀𐐨", "hit"]
+        end
+        for p in (raw"^(?a:a)?(i)\1$", raw"^(i)\1(?a:a)?$")
+            @test hits(p) == [1, 2, 3, 5, 6, 7]
+        end
+        x = ["i", "I", "İ", "ı", "é", "ſ"]
+        for atom in ("i", "[a-z]", raw"\b\w\b", raw"[\w]")
+            @test check("^(?a:(?i:$atom))\$", x) == ["hit"; "hit"; x[3:end]]
+        end
+        @test check(raw"^(?a:i)i$", ["Iİ", "İI"]) == ["hit", "İI"]
+        @test check(raw"^(?a:\W)$", x) == ["i"; "I"; fill("hit", 4)]
+        @test check(raw"^(?a:[^a-z])$", x) == ["i"; "I"; fill("hit", 4)]
+    end
+    @test cconv(to = "iso3", text = ["İT", "ındia", "Guinea-Bİssau",
+                  "Guinea-Bıssau", "Vİerges des États-Unis (les Îles)",
+                  "Djibouti\u0307", "i\u0307India"]) ==
+          ["ITA", "IND", "GNB", "GNB", "VIR", "DJI", "IND"]
 end
 
 @testset "PCRE match limit: no match, one warning per call" begin
@@ -897,7 +1025,8 @@ end
         # Neither declared field type accepts the new JSON.Object. Refuse
         # both in memory and on disk rather than silently dropping a member.
         members = push!(Base.IdSet{Any}(),
-                        NamedTuple{(:child,), Tuple{Dict}}((ia,)), (child = ia,))
+                        NamedTuple{(:child,), Tuple{Dict}}((ia,)),
+                        (child = ia,))
         data = Any[Dict("regex" => "a", "g" => members),
                    Dict("metadata" => md), Dict("sources" => "s")]
         want = "distinct IdSet members become identical after key conversion"
