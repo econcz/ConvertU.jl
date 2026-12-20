@@ -4,13 +4,13 @@
 
 If you use ConvertU.jl in your work, please cite the version of the package you used (`pkgversion(ConvertU)`):
 
-ConvertU.jl, version 1.0.2: From/to Classification Converter [Julia package]. [Source repository](https://github.com/econcz/ConvertU.jl).
+ConvertU.jl, version 1.0.4: From/to Classification Converter [Julia package]. [Source repository](https://github.com/econcz/ConvertU.jl).
 
 ```bibtex
 @manual{convertujl,
   title   = {{ConvertU.jl}: From/to Classification Converter},
   author  = {Bolotov, I.},
-  note    = {Julia package version 1.0.2},
+  note    = {Julia package version 1.0.4},
   url     = {https://github.com/econcz/ConvertU.jl}
 }
 ```

@@ -5,8 +5,8 @@ using Unicode
 
 # The bundled classification: the ISO 3166-1 list (alpha-2, alpha-3 and
 # three-digit numeric codes, names in Russian, Czech, Chinese, English and
-# French), the same file as the default dictionary of Stata's pyconvertu 1.4.4
-# and cconv 1.1.4, of pyconvertu 1.2.2 and of rconvertu 1.2.2; Kosovo has no
+# French), the same file as the default dictionary of Stata's pyconvertu 1.4.6
+# and cconv 1.1.6, of pyconvertu 1.2.4 and of rconvertu 1.2.4; Kosovo has no
 # numeric code (an empty isoN). The regular expressions recognize the codes and
 # the English and French names (FIELDS); the Czech, Russian and Chinese names
 # are output fields only
@@ -92,7 +92,7 @@ end
     x   = [r["name_cs"] for r in RECORDS]              # only where a pattern
     out = cconv(to = "iso3", text = x)                 # also matches them
     hit = out .!= x
-    @test count(hit) == 141
+    @test count(hit) == 142
     @test out[hit] == [r["iso3"] for r in RECORDS][hit]
     afg = only(filter(r -> r["iso3"] == "AFG", RECORDS))
     @test cconv(to = "name_ru", text = " Afghanistan ") == afg["name_ru"]
@@ -636,6 +636,49 @@ end
     @test (@test_logs w(1) cconv(data = c, to = "out",
                                  text = ["abc", "a"^30 * "!", "?!"])) ==
           ["words", "bang", "bang"]
+end
+
+@testset "long country names get their own codes" begin
+    for (s, code) in [("Mauritania, Islamic Republic of",
+                       "MRT"),
+                      ("Palau, Republic of",
+                       "PLW"),
+                      ("Nauru, Republic of",
+                       "NRU"),
+                      ("Equatorial Guinea, Republic of",
+                       "GNQ"),
+                      ("Liechtenstein, Principality of",
+                       "LIE"),
+                      ("Aruba, Kingdom of the Netherlands",
+                       "ABW"),
+                      ("Sub-Saharan Africa (excluding high income)",
+                       "Sub-Saharan Africa (excluding high income)"),
+                      ("Western Sahara",
+                       "ESH"),
+                      ("Z\u00e1padn\u00ed Sahara",
+                       "ESH"),
+                      ("Litva",
+                       "LTU"),
+                      ("Austr\u00e1lie",
+                       "AUS"),
+                      ("Utd. Kingdom",
+                       "GBR"),
+                      ("Guinea Bissau",
+                       "GNB"),
+                      ("Kingdom of the Netherlands",
+                       "NLD"),
+                      ("Saudi Arabia, Kingdom of",
+                       "SAU"),
+                      ("Litauen",
+                       "LTU"),
+                      ("Austr\u00e0lia",
+                       "AUS"),
+                      ("Sahara Zachodnia",
+                       "ESH"),
+                      ("Ukingo wa Magharibi na Ukanda wa Gaza wa Palestina",
+                       "PSE")]
+        @test cconv(to = "iso3", text = s) == code
+    end
 end
 
 @testset "a classification file must be UTF-8" begin

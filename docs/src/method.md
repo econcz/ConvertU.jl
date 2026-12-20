@@ -30,7 +30,7 @@ Three properties matter most in practice:
 | `name_ru` | Russian short name, e.g., `"Афганистан"` | no |
 | `name_zh` | Chinese short name, e.g., `"阿富汗"` | no |
 
-The regular expressions take the English and French names (with common variants such as *Ivory Coast*, *Burma*, or *Holland*) and the three codes. The Czech, Russian, and Chinese names are output fields: a Russian or Chinese name is returned unchanged, and a Czech name is matched only where a pattern also matches its spelling (141 of 250, each to its own record, e.g., *Japonsko* through the pattern for *Japon*). The metadata describe the fields, and the seven sources are listed by `info = true` ([Example 4](@ref 4-metadata-and-records-info-and-dump)).
+The regular expressions take the English and French names (with common variants such as *Ivory Coast*, *Burma*, or *Holland*) and the three codes. The Czech, Russian, and Chinese names are output fields: a Russian or Chinese name is returned unchanged, and a Czech name is matched only where a pattern also matches its spelling (142 of 250, each to its own record, e.g., *Japonsko* through the pattern for *Japon*). The metadata describe the fields, and the seven sources are listed by `info = true` ([Example 4](@ref 4-metadata-and-records-info-and-dump)).
 
 ## [The Classification Format](@id the-classification-format)
 

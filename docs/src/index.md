@@ -4,13 +4,13 @@
 
 Every input is matched in Unicode normalization form C (NFC) and without leading or trailing whitespace; the first record whose regular expression matches wins, and an input that matches nothing is returned unchanged (see [How Matching Works](@ref how-matching-works) and [Limitations](@ref limitations)).
 
-Version 1.0.2 of ConvertU.jl corresponds to version 1.2.2 of the R package [rconvertu](https://github.com/econcz/rconvertu), version 1.2.2 of the Python package [pyconvertu](https://github.com/econcz/pyconvertu), version 1.1.2 of the MATLAB package `mconvertu`, and Stata's [`pyconvertu`](https://github.com/econcz/stata-pyconvertu) 1.4.4 and [`cconv`](https://github.com/econcz/stata-cconv) 1.1.4: all six share the bundled classification and give the same results on its codes and English and French names (see [Correspondence with Other Versions](@ref correspondence-with-other-versions)); the [Julia-specific differences](@ref julia-specific-differences) are listed below. Changes between versions are listed in [CHANGELOG.md](https://github.com/econcz/ConvertU.jl/blob/main/CHANGELOG.md).
+Version 1.0.4 of ConvertU.jl corresponds to version 1.2.4 of the R package [rconvertu](https://github.com/econcz/rconvertu), version 1.2.4 of the Python package [pyconvertu](https://github.com/econcz/pyconvertu), version 1.1.4 of the MATLAB package `mconvertu`, and Stata's [`pyconvertu`](https://github.com/econcz/stata-pyconvertu) 1.4.6 and [`cconv`](https://github.com/econcz/stata-cconv) 1.1.6: all six share the bundled classification and give the same results on its codes and English and French names (see [Correspondence with Other Versions](@ref correspondence-with-other-versions)); the [Julia-specific differences](@ref julia-specific-differences) are listed below. Changes between versions are listed in [CHANGELOG.md](https://github.com/econcz/ConvertU.jl/blob/main/CHANGELOG.md).
 
 ## [Installation](@id installation)
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/econcz/ConvertU.jl", rev="v1.0.2")
+Pkg.add(url="https://github.com/econcz/ConvertU.jl", rev="v1.0.4")
 ```
 
 To use a local source checkout instead, run `Pkg.develop(path = "/path/to/ConvertU.jl")` with the folder that contains `Project.toml`.
