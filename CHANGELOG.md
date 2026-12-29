@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] – 2026-12-29
+
+### Added
+
+- Five ancillary classifications in the format of the bundled one, in the `data` folder of the package: `iso0639-2_all.json` (ISO 639 languages, 487 records), `iso4217-2026_all.json` (ISO 4217 currencies, 182), `isogroups-un_m49.json` (regions of the United Nations M49 standard, 251), `isogroups-imf_weo.json` (country groups of the International Monetary Fund, 196), and `isogroups-eu_ea.json` (European Union and euro area, 28). Read them with `json_file`, e.g., `joinpath(dirname(ConvertU.default_json()), "iso4217-2026_all.json")`.
+- The fields `name_es` and `name_ar` of the bundled classification: the Spanish and Arabic short names.
+
+### Changed
+
+- The bundled `data/classification.json` is the updated ISO 3166-1 list with names in seven languages: English, French, Spanish, Russian, Czech, Arabic, and Chinese. The regular expressions recognize the names in all seven languages, not only the English and French ones; the codes are the same, every English and French name of version 1.0.4 still gives its own record, and the file lists four sources.
+- The patterns of the bundled files use one syntax for all versions: literal characters instead of escapes, `[0-9]`, a written-out class instead of `\W`, and look-aheads that keep names of rivers, gulfs, lakes, and cities from matching. They give the same results in Python's `re`, in PCRE2 (Julia, whose `Regex` needs no setting, and R, where `perl = TRUE` is always on), in MATLAB and GNU Octave, and in Stata. The functions and their arguments are unchanged.
+- Test suite `test/runtests.jl` (3,595 tests): the names in all seven languages, the look-aheads, and the five ancillary classifications, each converted into all its fields and written back byte for byte.
+
 ## [1.0.4] – 2026-12-20
 
 ### Fixed

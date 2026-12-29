@@ -1,21 +1,21 @@
 # ConvertU.jl — From/to Classification Converter
 
-**ConvertU.jl** converts text into a target classification with a JSON mapping of regular expressions: e.g., country names in English or French and ISO 3166-1 alpha-2, alpha-3, or numeric codes into any of these or into the names in Czech, Russian, or Chinese. It can also return the mapping and its metadata, validate a classification, and write a classification of your own to a JSON file.
+**ConvertU.jl** converts text into a target classification with a JSON mapping of regular expressions: e.g., country names in English, French, Spanish, Russian, Czech, Arabic, or Chinese and ISO 3166-1 alpha-2, alpha-3, or numeric codes into any of these names or codes. It can also return the mapping and its metadata, validate a classification, and write a classification of your own to a JSON file.
 
 Every input is matched in Unicode normalization form C (NFC) and without leading or trailing whitespace; the first record whose regular expression matches wins, and an input that matches nothing is returned unchanged (see [How Matching Works](@ref how-matching-works) and [Limitations](@ref limitations)).
 
-Version 1.0.4 of ConvertU.jl corresponds to version 1.2.4 of the R package [rconvertu](https://github.com/econcz/rconvertu), version 1.2.4 of the Python package [pyconvertu](https://github.com/econcz/pyconvertu), version 1.1.4 of the MATLAB package `mconvertu`, and Stata's [`pyconvertu`](https://github.com/econcz/stata-pyconvertu) 1.4.6 and [`cconv`](https://github.com/econcz/stata-cconv) 1.1.6: all six share the bundled classification and give the same results on its codes and English and French names (see [Correspondence with Other Versions](@ref correspondence-with-other-versions)); the [Julia-specific differences](@ref julia-specific-differences) are listed below. Changes between versions are listed in [CHANGELOG.md](https://github.com/econcz/ConvertU.jl/blob/main/CHANGELOG.md).
+Version 1.1.0 of ConvertU.jl corresponds to version 1.3.0 of the R package [rconvertu](https://github.com/econcz/rconvertu), version 1.3.0 of the Python package [pyconvertu](https://github.com/econcz/pyconvertu), version 1.2.0 of the MATLAB package `mconvertu`, and Stata's [`pyconvertu`](https://github.com/econcz/stata-pyconvertu) 1.5.0 and [`cconv`](https://github.com/econcz/stata-cconv) 1.2.0: all six share the bundled classifications and give the same results on their codes and on their names in seven languages (see [Correspondence with Other Versions](@ref correspondence-with-other-versions)); the [Julia-specific differences](@ref julia-specific-differences) are listed below. Changes between versions are listed in [CHANGELOG.md](https://github.com/econcz/ConvertU.jl/blob/main/CHANGELOG.md).
 
 ## [Installation](@id installation)
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/econcz/ConvertU.jl", rev="v1.0.4")
+Pkg.add(url="https://github.com/econcz/ConvertU.jl", rev="v1.1.0")
 ```
 
 To use a local source checkout instead, run `Pkg.develop(path = "/path/to/ConvertU.jl")` with the folder that contains `Project.toml`.
 
-The package requires Julia ≥ 1.10 and depends on [JSON.jl](https://github.com/JuliaIO/JSON.jl) (≥ 1.8; tested with 1.8.0 and 1.13.4) and the standard library Unicode; the examples below were run with Julia 1.13.4. Examples 5–7 also load JSON.jl for its ordered dictionary `JSON.Object`; to load it in your own environment, add it with `Pkg.add("JSON")`.
+The package requires Julia ≥ 1.10 and depends on [JSON.jl](https://github.com/JuliaIO/JSON.jl) (≥ 1.8; tested with 1.8.0 and 1.15.0) and the standard library Unicode; the examples below were run with Julia 1.13.5. Examples 5–7 also load JSON.jl for its ordered dictionary `JSON.Object`; to load it in your own environment, add it with `Pkg.add("JSON")`.
 
 ## [Quick Start](@id quick-start)
 

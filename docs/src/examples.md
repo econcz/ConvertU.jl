@@ -1,6 +1,6 @@
 # [Examples](@id examples)
 
-Each example is self-contained. Except for the `İstanbul` example (version 1.0.2), the output shown was produced by running it with ConvertU.jl 1.0.0 (Julia 1.13.4, macOS arm64). The original examples, with the same results, are in the READMEs of pyconvertu, rconvertu, and mconvertu and, as Stata commands, in the help files of `pyconvertu` and `cconv`; the eighth example of pyconvertu, its command-line interface, has no counterpart in ConvertU.jl.
+Each example is self-contained; the output shown was produced by running it with ConvertU.jl 1.1.0 (Julia 1.13.5, macOS arm64). The original examples, with the same results, are in the READMEs of pyconvertu, rconvertu, and mconvertu and, as Stata commands, in the help files of `pyconvertu` and `cconv`; the eighth example of pyconvertu, its command-line interface, has no counterpart in ConvertU.jl.
 
 ## [1. Names and Codes to ISO 3166-1 Codes](@id 1-names-and-codes-to-iso-3166-1-codes)
 
@@ -28,9 +28,9 @@ Output:
 
 The numeric codes are text with three digits (`"004"`, not `4`). Kosovo has no ISO 3166-1 numeric code, so its `isoN` is empty, and its English name carries the footnote mark of the metadata (`* (Footnotes)`). *Atlantis* matches no record and is returned unchanged.
 
-## [2. Czech, Russian, and Chinese Names](@id 2-czech-russian-and-chinese-names)
+## [2. Names in Seven Languages](@id 2-names-in-seven-languages)
 
-The names in Czech, Russian, and Chinese are output fields: any recognized input converts into them, but they are recognized as input only where a pattern also matches their spelling (e.g., *Japonsko* through the pattern for *Japon*).
+The names in English, French, Spanish, Russian, Czech, Arabic, and Chinese are output fields, and the regular expressions recognize all of them as input, so a name in one language converts into any other language or into a code.
 
 ```julia
 using ConvertU
@@ -43,8 +43,8 @@ println(cconv(to = "name_cs", text = text))
 println(cconv(to = "name_ru", text = text))
 println(cconv(to = "name_zh", text = text))
 
-# Czech, Russian, and Chinese names as input
-println(cconv(to = "iso3", text = ["Německo", "Германия", "德国", "Japonsko"]))
+# Spanish, Russian, Czech, Chinese, and Arabic names as input
+println(cconv(to = "iso3", text = ["Alemania", "Китай", "Japonsko", "法国", "مصر"]))
 ```
 
 Output:
@@ -53,10 +53,10 @@ Output:
 ["Německo", "Čína", "Spojené státy americké"]
 ["Германия", "Китай", "Соединённые Штаты Америки"]
 ["德国", "中华人民共和国", "美利坚合众国（美国）"]
-["Německo", "Германия", "德国", "JPN"]
+["DEU", "CHN", "JPN", "FRA", "EGY"]
 ```
 
-*Japonsko* is matched because it begins like the French *Japon*; *Německo*, *Германия*, and *德国* are returned unchanged.
+*Alemania*, *Китай*, *Japonsko*, *法国*, and *مصر* are Germany, China, Japan, France, and Egypt in Spanish, Russian, Czech, Chinese, and Arabic. A name in another language, e.g., *Deutschland*, is returned unchanged.
 
 ## [3. Accents, Padding, and Unmatched Text](@id 3-accents-padding-and-unmatched-text)
 
@@ -106,10 +106,10 @@ println([k => v for (k, v) in afg if k != "regex"])
 Output:
 
 ```text
-["* (Footnotes)", "iso2", "iso3", "isoN", "name_cs", "name_en", "name_fr", "name_ru", "name_zh"]
-7
+["* (Footnotes)", "iso2", "iso3", "isoN", "name_ar", "name_cs", "name_en", "name_es", "name_fr", "name_ru", "name_zh"]
+4
 250
-["iso2" => "AF", "iso3" => "AFG", "isoN" => "004", "name_ru" => "Афганистан", "name_cs" => "Afghánistán", "name_zh" => "阿富汗", "name_en" => "Afghanistan", "name_fr" => "Afghanistan (l')"]
+["iso2" => "AF", "iso3" => "AFG", "isoN" => "004", "name_en" => "Afghanistan", "name_fr" => "Afghanistan (l')", "name_es" => "Afganistán", "name_ru" => "Афганистан", "name_cs" => "Afghánistán", "name_ar" => "أفغانستان", "name_zh" => "阿富汗"]
 ```
 
 The entries and records read from a file are `JSON.Object`s, which keep the order of the keys of the file.

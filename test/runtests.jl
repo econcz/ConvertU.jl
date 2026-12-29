@@ -4,17 +4,23 @@ using Test
 using Unicode
 
 # The bundled classification: the ISO 3166-1 list (alpha-2, alpha-3 and
-# three-digit numeric codes, names in Russian, Czech, Chinese, English and
-# French), the same file as the default dictionary of Stata's pyconvertu 1.4.6
-# and cconv 1.1.6, of pyconvertu 1.2.4 and of rconvertu 1.2.4; Kosovo has no
-# numeric code (an empty isoN). The regular expressions recognize the codes and
-# the English and French names (FIELDS); the Czech, Russian and Chinese names
-# are output fields only
+# three-digit numeric codes, names in English, French, Spanish, Russian, Czech,
+# Arabic and Chinese), the same file as the default dictionary of Stata's
+# pyconvertu 1.5.0 and cconv 1.2.0, of pyconvertu 1.3.0 and of rconvertu 1.3.0;
+# Kosovo has no numeric code (an empty isoN). The regular expressions recognize
+# the codes and the names in all seven languages (FIELDS); five ancillary
+# classifications are in the same folder (OTHERS: records, fields, sources)
 
-const FIELDS  = ["iso2", "iso3", "isoN", "name_en", "name_fr"]
-const OUTPUTS = [FIELDS; "name_ru"; "name_cs"; "name_zh"]
-const KEYS    = ["regex", "iso2", "iso3", "isoN", "name_ru", "name_cs",
-                 "name_zh", "name_en", "name_fr"]
+const NAMES   = ["name_en", "name_fr", "name_es", "name_ru", "name_cs",
+                 "name_ar", "name_zh"]
+const FIELDS  = [["iso2", "iso3", "isoN"]; NAMES]
+const OUTPUTS = FIELDS
+const KEYS    = ["regex"; FIELDS]
+const OTHERS  = ["iso0639-2_all"     => (487,  9, 7),
+                 "iso4217-2026_all"  => (182, 11, 8),
+                 "isogroups-eu_ea"   => ( 28, 17, 9),
+                 "isogroups-imf_weo" => (196, 19, 5),
+                 "isogroups-un_m49"  => (251, 37, 4)]
 const RECORDS = cconv(dump = true)
 const INPUTS  = [(r[f], k) for (k, r) in enumerate(RECORDS) for f in FIELDS
                  if !isempty(r[f])]
@@ -65,11 +71,11 @@ Base.getindex(r::Rows, i::Int) = (checkbounds(r, i);
     @test all(r -> collect(keys(r)) == KEYS, RECORDS)
     @test [r["iso3"] for r in RECORDS
            if !occursin(r"^[0-9]{3}$", r["isoN"])] == ["XKX"]
-    @test length(INPUTS) == 5 * 250 - 1
+    @test length(INPUTS) == 10 * 250 - 1
     info = cconv(info = true)
     @test [collect(keys(d)) for d in info] == [["metadata"], ["sources"]]
     @test all(f -> haskey(info[1]["metadata"], f), OUTPUTS)
-    @test length(info[2]["sources"]) == 7
+    @test length(info[2]["sources"]) == 4
     @test check_classification(JSON.parsefile(ConvertU.default_json()))
 end
 
@@ -84,25 +90,65 @@ end
     @test cconv(to = to, text = S) == expected(to)
 end
 
-@testset "Czech, Russian and Chinese names are output fields" begin
-    for f in ["name_ru", "name_zh"]                    # never recognized
+@testset "names in all seven languages are recognized" begin
+    for f in NAMES                                     # each to its own record
         x = [r[f] for r in RECORDS]
-        @test cconv(to = "iso3", text = x) == x
+        @test cconv(to = "iso3", text = x) == [r["iso3"] for r in RECORDS]
     end
-    x   = [r["name_cs"] for r in RECORDS]              # only where a pattern
-    out = cconv(to = "iso3", text = x)                 # also matches them
-    hit = out .!= x
-    @test count(hit) == 142
-    @test out[hit] == [r["iso3"] for r in RECORDS][hit]
     afg = only(filter(r -> r["iso3"] == "AFG", RECORDS))
     @test cconv(to = "name_ru", text = " Afghanistan ") == afg["name_ru"]
     @test cconv(to = "name_zh", text = "004") == afg["name_zh"]
     @test cconv(to = "name_cs", text = "AF") == afg["name_cs"]
+    @test cconv(to = "name_ar", text = afg["name_es"]) == afg["name_ar"]
+    # Spanish, Russian, Czech, Chinese and Arabic names; German is not included
+    @test cconv(to = "iso3", text = ["Alemania", "Китай", "Japonsko", "法国",
+                                     "\u0645\u0635\u0631", "Deutschland"]) ==
+          ["DEU", "CHN", "JPN", "FRA", "EGY", "Deutschland"]
+end
+
+@testset "look-aheads keep rivers, gulfs, lakes and cities from matching" begin
+    @test all(r -> occursin("(?!", r["regex"]), RECORDS)
+    x = ["Niger River", "Mexico City", "Lake Chad", "Gulf of Mexico"]
+    @test cconv(to = "iso3", text = x) == x
+    @test cconv(to = "iso3", text = ["Niger", "Mexico"]) == ["NER", "MEX"]
+end
+
+@testset "ancillary classification: $name" for (name, n) in OTHERS
+    file = joinpath(dirname(ConvertU.default_json()), name * ".json")
+    recs = cconv(json_file = file, dump = true)
+    info = cconv(json_file = file, info = true)
+    flds = [k for k in keys(recs[1]) if k != "regex"]
+    @test (length(recs), length(flds), length(info[2]["sources"])) == n
+    @test all(r -> all(v -> v isa String, values(r)), recs)
+    @test [collect(keys(d)) for d in info] == [["metadata"], ["sources"]]
+    @test all(f -> haskey(info[1]["metadata"], f), flds)
+    # every code and name gives its own record; the withdrawn ANG shares its
+    # numeric code with its successor XCG, which takes it
+    ins = [(r[f], k) for (k, r) in enumerate(recs) for f in flds
+           if occursin(r"^(iso|name_)", f) && !isempty(r[f]) &&
+              (r["iso3"], r[f]) != ("ANG", "532")]
+    @test length(ins) > 9 * length(recs) - 305
+    for f in flds
+        @test cconv(json_file = file, to = f, text = first.(ins)) ==
+              [recs[k][f] for (_, k) in ins]
+    end
+    if name == "iso4217-2026_all"
+        @test cconv(json_file = file, to = "iso3", text = "532") == "XCG"
+    end
+    out = joinpath(mktempdir(), "copy.json")           # the writer reproduces
+    cconv(data = [recs; info], json_file = out)        # the file
+    @test read(out) == read(file)
+end
+
+@testset "the data folder holds the six classifications" begin
+    @test sort(readdir(dirname(ConvertU.default_json()))) ==
+          sort(["classification.json"; first.(OTHERS) .* ".json";
+                "unicode_names.txt"])
 end
 
 @testset "decomposed (NFD) input is matched as NFC" begin
     d = Unicode.normalize.(S, :NFD)
-    @test count(d .!= S) == 101
+    @test count(d .!= S) == 357
     @test cconv(to = "iso3", text = d) == expected("iso3")
     @test cconv(to = "iso3", text = "Re\u0301union") == "REU"
     @test cconv(to = "name_fr", text = "Co\u0302te d'Ivoire") ==
@@ -618,14 +664,23 @@ end
     w(n) = (:warn, "PCRE could not finish matching $n input(s) against a " *
                    "pattern (match limit exceeded); they were treated as " *
                    "not matching it.")
-    long = "a"^8000                                    # American Samoa's
-    @test (@test_logs w(1) cconv(to = "iso3", text = ["AF", long])) ==
-          ["AFG", long]
-    @test (@test_logs w(1) cconv(to = "iso3", text = long)) == long
-    @test isequal((@test_logs w(2) cconv(to = "iso3",
+    long  = "a"^8000                                   # American Samoa's
+    samoa = Any[Dict("regex" => raw"^(.*a.+s.moa*|.*s.moa.+a.*)$",   # former
+                     "out" => "SAMOA"),                              # pattern
+                Dict("regex" => raw"^cz$", "out" => "CZE"),
+                Dict("regex" => raw"^af$", "out" => "AFG"),
+                Dict("metadata" => Dict("out" => "value")),
+                Dict("sources" => ["s"])]
+    @test (@test_logs w(1) cconv(data = samoa, to = "out",
+                                 text = ["AF", long])) == ["AFG", long]
+    @test (@test_logs w(1) cconv(data = samoa, to = "out", text = long)) ==
+          long
+    @test isequal((@test_logs w(2) cconv(data = samoa, to = "out",
                                          text = [long, "CZ", " $long ",
                                                  missing])),
                   [long, "CZE", " $long ", missing])
+    @test (@test_logs cconv(to = "iso3", text = ["AF", long])) ==
+          ["AFG", long]                                # bundled: no warning
     @test (@test_logs cconv(to = "iso3", text = ["CZ", "Atlantis"])) ==
           ["CZE", "Atlantis"]                          # no warning
     # the pattern does not match that input, and the later records are tried

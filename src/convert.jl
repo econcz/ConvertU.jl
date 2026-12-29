@@ -28,7 +28,7 @@ end
 Return the path of the bundled `classification.json`: the ISO 3166-1 list of
 countries and territories (250 records), the default classification of all
 versions (pyconvertu, rconvertu, mconvertu, and Stata's `pyconvertu` and
-`cconv`). Not exported.
+`cconv`). Five ancillary classifications are in its folder. Not exported.
 """
 default_json() = joinpath(pkgdir(@__MODULE__), "data", "classification.json")
 
@@ -789,12 +789,12 @@ Each input string is converted in four steps:
 The bundled classification is the ISO 3166-1 list of countries and
 territories (250 records): the alpha-2 (`iso2`), alpha-3 (`iso3`), and
 numeric codes (`isoN`, three digits as text, e.g., `"004"`; empty for
-Kosovo) and the short names in English, French, Czech, Russian, and Chinese
-(`name_en`, `name_fr`, `name_cs`, `name_ru`, `name_zh`). Its regular
-expressions take the codes and the English and French names; the Czech,
-Russian, and Chinese names are output fields (a Czech name is matched only
-where a pattern also matches its spelling, e.g., *Japonsko* through the
-pattern for *Japon*). See “How Matching Works” in the package README.
+Kosovo) and the short names in English, French, Spanish, Russian, Czech,
+Arabic, and Chinese (`name_en`, `name_fr`, `name_es`, `name_ru`, `name_cs`,
+`name_ar`, `name_zh`). Its regular expressions take the codes and the names
+in all seven languages. Five ancillary classifications (languages,
+currencies, and country groups) are in the folder of `default_json()` and
+are read with `json_file`. See “How Matching Works” in the manual.
 
 # Keywords
 - `data` (*AbstractVector*, *AbstractDict*, or `nothing`, default =
