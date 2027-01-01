@@ -13,18 +13,16 @@ Version 1.1.0 of ConvertU.jl corresponds to version 1.3.0 of the R package [rcon
 
 ## Installation
 
-To use the tagged version rather than the version currently in General:
-
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/econcz/ConvertU.jl", rev="v1.1.0")
+Pkg.add("ConvertU")
 ```
 
 To use a local source checkout instead, run `Pkg.develop(path = "/path/to/ConvertU.jl")` with the folder that contains `Project.toml`.
 
 The package requires Julia ≥ 1.10 and depends on [JSON.jl](https://github.com/JuliaIO/JSON.jl) (≥ 1.8; tested with 1.8.0 and 1.15.0) and the standard library Unicode; the examples in the documentation were run with Julia 1.13.5. Examples 5–7 also load JSON.jl for its ordered dictionary `JSON.Object`; to load it in your own environment, add it with `Pkg.add("JSON")`.
 
-Alternatively, run `conda install -c ilyabolotov julia-convertu=1.1.0`. Start Julia from that environment, then run `pushfirst!(LOAD_PATH, joinpath(ENV["CONDA_PREFIX"], "share", "julia", "convertu"))` before `using ConvertU`.
+Alternatively, run `conda install -c ilyabolotov julia-convertu`. Start Julia from that environment, then run `pushfirst!(LOAD_PATH, joinpath(ENV["CONDA_PREFIX"], "share", "julia", "convertu"))` before `using ConvertU`.
 
 ## Quick Start
 
